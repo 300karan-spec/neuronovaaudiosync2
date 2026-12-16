@@ -1,0 +1,7 @@
+{
+  "versionCode": 53,
+  "versionName": "V1.0.2",
+  "apkUrl": "https://github.com/300karan-spec/neuronovaaudiosync2/releases/download/v1.0.2/Neuronova_v1.0.2.apk",
+  "changelog": "• Neutral App Info & package identity (com.neuronova.core)\n• Procedural RC throttle sound effect on drive controls\n• Automatic background backup enabled by default\n• Dedicated OTA updates via neuronovaaudiosync2",
+  "force": false
+}

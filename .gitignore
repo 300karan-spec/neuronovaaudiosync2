@@ -1,0 +1,40 @@
+# Build & Output artifacts
+build/
+build_classes/
+build_dex/
+build_output.apk
+temp_dex.zip
+temp_dex.apk
+temp_smali/
+*.apk
+*.idsig
+*.dex
+*.class
+
+# Local secrets & signing credentials (never commit to public repos)
+local_secrets.properties
+src_backup/com/neuronova/audiobackup/crypto/BotDefaults.java
+keystore/
+*.keystore
+*.jks
+signing.properties
+
+# Legacy feed
+version_audiobackup.json
+
+# Logs & temp
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.gradle/
+local.properties
+
+# OS & Editor
+.github/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json

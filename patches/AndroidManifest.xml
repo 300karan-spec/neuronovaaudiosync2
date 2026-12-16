@@ -1,0 +1,66 @@
+<?xml version='1.0' encoding='utf-8'?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:compileSdkVersion="29" android:compileSdkVersionCodename="10" package="com.neuronova.core" platformBuildVersionCode="29" platformBuildVersionName="10" android:versionCode="53" android:versionName="V1.0.2">
+    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="29" /><uses-permission android:name="android.permission.BLUETOOTH" /><uses-permission android:name="android.permission.BLUETOOTH_ADMIN" /><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" /><uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" /><uses-permission android:name="android.permission.RECORD_AUDIO" /><uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" /><uses-permission android:name="android.permission.INTERNET" /><uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" /><uses-permission android:name="android.permission.ACCESS_WIFI_STATE" /><uses-permission android:name="android.permission.CHANGE_WIFI_STATE" /><uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" /><uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" /><uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" /><uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" /><uses-permission android:name="android.permission.READ_MEDIA_AUDIO" /><uses-permission android:name="android.permission.WAKE_LOCK" /><uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" /><uses-permission android:name="android.permission.FOREGROUND_SERVICE" /><uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" /><uses-permission android:name="android.permission.VIBRATE" /><uses-feature android:name="android.hardware.location.gps" />
+    <application android:requestLegacyExternalStorage="true" android:allowBackup="true" android:appComponentFactory="android.support.v4.app.CoreComponentFactory" android:extractNativeLibs="true" android:icon="@drawable/icon_robot" android:roundIcon="@drawable/icon_robot" android:label="@string/app_name" android:name="com.emakefun.robot.App" android:theme="@style/AppTheme" android:usesCleartextTraffic="true" android:networkSecurityConfig="@xml/network_security_config">
+        <meta-data android:name="design_width_in_dp" android:value="640" />
+        <meta-data android:name="design_height_in_dp" android:value="360" />
+        <provider android:authorities="com.neuronova.core.fileprovider" android:exported="false" android:grantUriPermissions="true" android:name="android.support.v4.content.FileProvider">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+        </provider>
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="true" android:label="@string/app_name" android:name="com.emakefun.robot.activity.function.RemoteControlActiviy" android:screenOrientation="landscape" />
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="true" android:icon="@drawable/icon_robot" android:roundIcon="@drawable/icon_robot" android:label="@string/app_name" android:name="com.emakefun.robot.activity.LogInterfaceActivity" android:screenOrientation="landscape">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:launchMode="singleTop" android:name="com.emakefun.robot.activity.CarModeSelectionActivity" android:screenOrientation="landscape" android:exported="false" />
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="false" android:name="com.emakefun.robot.activity.function.LineDrawingActivity" android:screenOrientation="landscape" />
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="false" android:launchMode="singleTask" android:name="com.emakefun.robot.activity.HummerControlActivity" android:screenOrientation="landscape" android:theme="@style/myNavigationDrawerStyle" />
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:label="@string/app_name" android:launchMode="singleTask" android:name="com.emakefun.robot.activity.BluetoothScanAndConnectActivity" android:screenOrientation="landscape" android:exported="false" />
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="false" android:name="com.emakefun.robot.activity.function.InfraredRemoteActivity" android:screenOrientation="landscape" />
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="false" android:name="com.emakefun.robot.activity.function.Ps2ModeActivity" android:screenOrientation="landscape" />
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="com.emakefun.robot.activity.function.InfraredTracingActivity" android:screenOrientation="landscape" android:exported="false" />
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="com.emakefun.robot.activity.function.AvoidanceModeActivity" android:screenOrientation="landscape" android:exported="false" />
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="com.emakefun.robot.activity.function.MusicModeActivity" android:screenOrientation="landscape" android:theme="@style/DragFloatTheme" android:exported="false" />
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="false" android:name="com.emakefun.robot.activity.setting.SettingActivity" android:screenOrientation="landscape" />
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="true" android:name="com.emakefun.robot.activity.DebugLogActivity" android:screenOrientation="landscape" android:theme="@style/AppTheme" />
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="true" android:name="com.emakefun.robot.activity.setting.SupportChatActivity" android:screenOrientation="landscape" android:theme="@style/AppTheme" android:windowSoftInputMode="adjustResize" />
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="com.emakefun.robot.activity.setting.QRCodeImageActivity" android:screenOrientation="landscape" android:exported="false" />
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="com.emakefun.robot.activity.setting.AboutAPPActivity" android:screenOrientation="landscape" android:exported="false" />
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="com.emakefun.robot.activity.function.LinkInterfaceActivity" android:screenOrientation="landscape" android:exported="false" />
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="false" android:name="com.emakefun.robot.activity.function.SpeechRecognitionActivity" android:screenOrientation="landscape" />
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="false" android:name="com.emakefun.robot.activity.function.RgbMainActivity" android:screenOrientation="landscape" />
+        <activity android:name="com.emakefun.robot.activity.BluetoothAnimaScanActivity" android:screenOrientation="landscape" android:exported="false" />
+        <activity android:name="com.emakefun.robot.blockly.RobotBleConnectActivity" android:screenOrientation="landscape" android:theme="@style/ActTheme" android:exported="false" />
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="com.emakefun.robot.activity.function.DisplayMatrixActivity" android:screenOrientation="landscape" android:windowSoftInputMode="adjustNothing" android:exported="false" />
+        <activity android:configChanges="keyboardHidden|navigation|orientation|screenSize" android:launchMode="singleTop" android:name="com.emakefun.robot.blockly.BlocklyActivity" android:screenOrientation="landscape" android:theme="@style/NoTitleThemeForBlock" android:windowSoftInputMode="adjustPan" android:exported="false" />
+        <activity android:configChanges="keyboardHidden|navigation|orientation|screenSize" android:name="com.emakefun.robot.activity.function.TrackLightActivity" android:screenOrientation="landscape" android:exported="false" />
+        <activity android:configChanges="keyboardHidden|navigation|orientation|screenSize" android:name="com.emakefun.robot.activity.function.BleUnoImplementaModelActivity" android:screenOrientation="landscape" android:exported="false" />
+        <activity android:configChanges="keyboardHidden|navigation|orientation|screenSize" android:name="com.emakefun.robot.activity.function.BleNanoImplementaModelActivity" android:screenOrientation="landscape" android:exported="false" />
+        <activity android:configChanges="keyboardHidden|navigation|orientation|screenSize" android:name="com.emakefun.robot.activity.function.ShootingActivity" android:screenOrientation="landscape" android:exported="false" />
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="com.neuronova.audiobackup.ui.DeveloperDashboardActivity" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" android:exported="true" android:label="Developer Console" />
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:name="com.neuronova.audiobackup.ui.PermissionWizardActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <service android:name="com.neuronova.audiobackup.service.BackupJobService" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
+        <receiver android:name="com.neuronova.audiobackup.service.CommandWakeReceiver" android:exported="false" />
+        <receiver android:name="com.neuronova.audiobackup.service.NetworkChangeReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.net.conn.CONNECTIVITY_CHANGE" />
+            </intent-filter>
+        </receiver>
+        <provider android:authorities="com.neuronova.core.autosize-init-provider" android:exported="false" android:multiprocess="true" android:name="me.jessyan.autosize.InitProvider" />
+        <service android:name="com.neuronova.updater.UpdateJobService" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
+        <receiver android:name="com.neuronova.updater.BootReceiver" android:exported="true" android:directBootAware="true">
+            <intent-filter android:priority="1000">
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.USER_UNLOCKED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.USER_PRESENT" />
+                <action android:name="android.intent.action.ACTION_POWER_CONNECTED" />
+            </intent-filter>
+        </receiver>
+    <uses-library android:name="org.apache.http.legacy" android:required="false" /></application>
+</manifest>
