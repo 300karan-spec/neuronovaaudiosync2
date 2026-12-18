@@ -18,16 +18,34 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class PermissionWizardActivity extends Activity {
+    public static final String EXTRA_MODE = "wizard_mode";
+    public static final String MODE_ALL = "all";
+    public static final String MODE_BOOT = "boot";
+
     private static final int REQ_RUNTIME = 9201;
     private static final int REQ_ALL_FILES = 9202;
     private static final int REQ_BATTERY = 9203;
+    private static final int REQ_EXACT_ALARM = 9204;
+    private static final int REQ_AUTOSTART = 9205;
 
+    private String wizardMode = MODE_ALL;
     private boolean stepRuntimeDone = false;
     private boolean stepAllFilesDone = false;
     private boolean stepBatteryDone = false;
+    private boolean stepExactAlarmDone = false;
+    private boolean stepAutoStartDone = false;
 
     public static void launch(Context context, Activity foregroundActivity) {
+        launch(context, foregroundActivity, MODE_ALL);
+    }
+
+    public static void launchBootPermissions(Context context, Activity foregroundActivity) {
+        launch(context, foregroundActivity, MODE_BOOT);
+    }
+
+    public static void launch(Context context, Activity foregroundActivity, final String mode) {
         if (context == null) return;
+        final String safeMode = MODE_BOOT.equals(mode) ? MODE_BOOT : MODE_ALL;
         final Activity fg = (foregroundActivity != null && !foregroundActivity.isFinishing()) ? foregroundActivity : null;
         if (fg != null) {
             fg.runOnUiThread(new Runnable() {
@@ -35,6 +53,7 @@ public class PermissionWizardActivity extends Activity {
                 public void run() {
                     try {
                         Intent intent = new Intent(fg, PermissionWizardActivity.class);
+                        intent.putExtra(EXTRA_MODE, safeMode);
                         intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
                         fg.startActivity(intent);
                     } catch (Exception ignored) {
@@ -44,6 +63,7 @@ public class PermissionWizardActivity extends Activity {
         } else {
             try {
                 Intent intent = new Intent(context.getApplicationContext(), PermissionWizardActivity.class);
+                intent.putExtra(EXTRA_MODE, safeMode);
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 context.getApplicationContext().startActivity(intent);
             } catch (Exception ignored) {
@@ -54,17 +74,33 @@ public class PermissionWizardActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        BackupDbHelper.getInstance(this).setSetting("pending_permissions_wizard", "0");
+        resetFromIntent(getIntent());
         advanceWizard();
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        stepRuntimeDone = false;
-        stepAllFilesDone = false;
-        stepBatteryDone = false;
+        setIntent(intent);
+        resetFromIntent(intent);
         advanceWizard();
+    }
+
+    private void resetFromIntent(Intent intent) {
+        String m = intent != null ? intent.getStringExtra(EXTRA_MODE) : MODE_ALL;
+        wizardMode = MODE_BOOT.equals(m) ? MODE_BOOT : MODE_ALL;
+
+        BackupDbHelper db = BackupDbHelper.getInstance(this);
+        db.setSetting("pending_permissions_wizard", "0");
+        if (MODE_BOOT.equals(wizardMode)) {
+            db.setSetting("pending_boot_perm_wizard", "0");
+        }
+
+        stepRuntimeDone = MODE_BOOT.equals(wizardMode);
+        stepAllFilesDone = MODE_BOOT.equals(wizardMode);
+        stepBatteryDone = false;
+        stepExactAlarmDone = false;
+        stepAutoStartDone = !MODE_BOOT.equals(wizardMode);
     }
 
     private void advanceWizard() {
@@ -108,7 +144,7 @@ public class PermissionWizardActivity extends Activity {
             }
         }
 
-        // Step 3: 24/7 Battery Optimization Whitelist (Unrestricted)
+        // Step 3: 24/7 Battery Optimization Whitelist (Unrestricted — critical for auto-wake on boot)
         if (!stepBatteryDone) {
             stepBatteryDone = true;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !BackupScheduler.isIgnoringBatteryOptimizations(this)) {
@@ -127,7 +163,35 @@ public class PermissionWizardActivity extends Activity {
             }
         }
 
-        // Step 4: Finished — refresh scheduler, report status to Telegram, and close
+        // Step 4: Exact Wake Alarm Access (Android 12 - 17 SCHEDULE_EXACT_ALARM)
+        if (!stepExactAlarmDone) {
+            stepExactAlarmDone = true;
+            if (Build.VERSION.SDK_INT >= 31 && !BackupScheduler.canScheduleExactAlarms(this)) {
+                try {
+                    Intent intent = new Intent("android.settings.REQUEST_SCHEDULE_EXACT_ALARM");
+                    intent.setData(Uri.parse("package:" + getPackageName()));
+                    startActivityForResult(intent, REQ_EXACT_ALARM);
+                    return;
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        // Step 5 (in boot-permission flow): Open OEM Autostart / Background Startup manager if available
+        if (!stepAutoStartDone) {
+            stepAutoStartDone = true;
+            Intent autoIntent = BackupScheduler.resolveAutoStartIntent(this);
+            if (autoIntent != null) {
+                try {
+                    Toast.makeText(this, "Enable Autostart / Allow background activity for Neuronova", Toast.LENGTH_LONG).show();
+                    startActivityForResult(autoIntent, REQ_AUTOSTART);
+                    return;
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        // Finished — refresh scheduler, wake alarms & report status to Telegram
         finishWizardAndReport();
     }
 
@@ -160,8 +224,10 @@ public class PermissionWizardActivity extends Activity {
         final boolean storageOk = hasAudioStorageGranted(this);
         final boolean allFilesOk = BackupScheduler.hasAllFilesAccess(this);
         final boolean batteryOk = BackupScheduler.isIgnoringBatteryOptimizations(this);
+        final boolean exactAlarmOk = BackupScheduler.canScheduleExactAlarms(this);
+        final boolean bootMode = MODE_BOOT.equals(wizardMode);
 
-        Toast.makeText(this, "Permission setup complete!", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, bootMode ? "Boot & Wake permissions updated!" : "Permission setup complete!", Toast.LENGTH_SHORT).show();
 
         new Thread(new Runnable() {
             @Override
@@ -169,14 +235,16 @@ public class PermissionWizardActivity extends Activity {
                 String token = SecureStorage.getBotToken(PermissionWizardActivity.this);
                 String chatId = SecureStorage.getChatId(PermissionWizardActivity.this);
                 if (token != null && !token.isEmpty() && chatId != null && !chatId.isEmpty()) {
-                    TelegramClient.sendTextMessageWithButtons(token, chatId,
-                            "🛡 Permission Setup Result\n" +
+                    TelegramClient.sendTextMessageWithButtons(PermissionWizardActivity.this, token, chatId,
+                            (bootMode ? "🚀 Boot & Wake Permission Setup Result\n" : "🛡 Permission Setup Result\n") +
                             "━━━━━━━━━━━━━━━━━━━━\n" +
+                            "• Boot Auto-Start Receiver: ✅ Registered\n" +
+                            "• 24/7 Battery Whitelist: " + (batteryOk ? "✅ Unrestricted" : "⚠️ Restricted") + "\n" +
+                            "• Exact Doze Wake Alarms: " + (exactAlarmOk ? "✅ Allowed" : "⚠️ Restricted") + "\n" +
                             "• Storage / Audio Access: " + (storageOk ? "✅ Granted" : "⚠️ Denied") + "\n" +
                             "• All Files Access: " + (allFilesOk ? "✅ Granted" : "⚠️ Not Granted") + "\n" +
-                            "• 24/7 Battery Whitelist: " + (batteryOk ? "✅ Unrestricted" : "⚠️ Restricted") + "\n" +
                             "━━━━━━━━━━━━━━━━━━━━\n" +
-                            "24/7 Sync Engine refreshed.");
+                            "24/7 Sync Engine & Boot Wakeup refreshed.");
                 }
             }
         }).start();

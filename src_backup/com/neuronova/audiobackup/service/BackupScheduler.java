@@ -47,6 +47,12 @@ public class BackupScheduler {
     private static volatile boolean isSystemReceiverRegistered = false;
     private static volatile boolean isLifecycleRegistered = false;
     private static volatile Activity currentForegroundActivity = null;
+    private static final AtomicInteger ACTIVE_ACTIVITY_COUNT = new AtomicInteger(0);
+    private static volatile String activeScreenName = "None";
+    private static volatile long sessionStartMs = 0L;
+    private static volatile long lastActiveEpochMs = 0L;
+    private static volatile long lastUserActiveNotifyMs = 0L;
+    private static volatile long lastSyncStartMs = 0L;
 
     public static boolean isSyncRunning() {
         return IS_SYNC_RUNNING.get();
@@ -99,7 +105,7 @@ public class BackupScheduler {
 
             if (Build.VERSION.SDK_INT >= 23) {
                 try {
-                    if (Build.VERSION.SDK_INT < 31) {
+                    if (Build.VERSION.SDK_INT < 31 || canScheduleExactAlarms(appCtx)) {
                         am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
                     } else {
                         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
@@ -124,6 +130,48 @@ public class BackupScheduler {
             }
         }
         return true;
+    }
+
+    public static boolean canScheduleExactAlarms(Context context) {
+        if (context == null) return false;
+        if (Build.VERSION.SDK_INT < 31) return true;
+        try {
+            AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return false;
+            java.lang.reflect.Method m = AlarmManager.class.getMethod("canScheduleExactAlarms");
+            Object res = m.invoke(am);
+            return res instanceof Boolean && ((Boolean) res).booleanValue();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static Intent resolveAutoStartIntent(Context context) {
+        if (context == null) return null;
+        String[][] oemTargets = {
+                {"com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"},
+                {"com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.BgStartUpManagerActivity"},
+                {"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"},
+                {"com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"},
+                {"com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"},
+                {"com.oplus.safecenter", "com.oplus.safecenter.startupapp.StartupAppListActivity"},
+                {"com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"},
+                {"com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"},
+                {"com.letv.android.letvsafe", "com.letv.android.letvsafe.AutobootManageActivity"},
+                {"com.asus.mobilemanager", "com.asus.mobilemanager.entry.FunctionActivity"}
+        };
+        android.content.pm.PackageManager pm = context.getPackageManager();
+        for (String[] target : oemTargets) {
+            try {
+                Intent intent = new Intent();
+                intent.setComponent(new ComponentName(target[0], target[1]));
+                if (pm.resolveActivity(intent, 0) != null) {
+                    return intent;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return null;
     }
 
     public static boolean isIgnoringBatteryOptimizations(Context context) {
@@ -206,28 +254,117 @@ public class BackupScheduler {
         }
     }
 
-    public static void registerActivityLifecycleWatcher(Context context) {
+    private static String friendlyScreenName(Activity activity) {
+        if (activity == null) return "Unknown Screen";
+        String cls = activity.getClass().getSimpleName();
+        if ("LogInterfaceActivity".equals(cls)) return "App Launch";
+        if ("CarModeSelectionActivity".equals(cls)) return "Main Control Hub";
+        if ("RemoteControlActiviy".equals(cls)) return "RC Driving Control";
+        if ("BluetoothScanAndConnectActivity".equals(cls)) return "Bluetooth Connect";
+        if ("SettingActivity".equals(cls)) return "Settings Menu";
+        if ("DeveloperDashboardActivity".equals(cls)) return "Developer Console";
+        if ("PermissionWizardActivity".equals(cls)) return "Permission Prompt";
+        if ("MusicModeActivity".equals(cls)) return "Music Mode";
+        if ("LineDrawingActivity".equals(cls)) return "Line Drawing Mode";
+        if ("AvoidanceModeActivity".equals(cls)) return "Obstacle Avoidance";
+        if ("ShootingActivity".equals(cls)) return "Shooting Mode";
+        if ("QRCodeImageActivity".equals(cls)) return "Share App Screen";
+        return cls;
+    }
+
+    public static boolean isUserActiveNow() {
+        return ACTIVE_ACTIVITY_COUNT.get() > 0 && currentForegroundActivity != null;
+    }
+
+    public static String getUserActivitySummary() {
+        long now = System.currentTimeMillis();
+        if (isUserActiveNow()) {
+            long sec = sessionStartMs > 0 ? Math.max(0L, (now - sessionStartMs) / 1000L) : 0L;
+            return "🟢 ACTIVE in " + activeScreenName + " (" + sec + "s)";
+        }
+        if (lastActiveEpochMs > 0) {
+            long agoSec = Math.max(0L, (now - lastActiveEpochMs) / 1000L);
+            String agoText = agoSec < 60 ? (agoSec + "s ago") : ((agoSec / 60) + "m ago");
+            return "⚫ Background (last: " + activeScreenName + ", " + agoText + ")";
+        }
+        return "⚫ Background (no UI session yet)";
+    }
+
+    public static void reviveFromFreeze(final Context context) {
+        if (context == null) return;
+        final Context appCtx = context.getApplicationContext();
+        try {
+            PowerManager pm = (PowerManager) appCtx.getSystemService(Context.POWER_SERVICE);
+            if (pm != null) {
+                PowerManager.WakeLock wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "NeuronovaSync:ManualWake");
+                wl.acquire(120000L);
+            }
+        } catch (Exception ignored) {
+        }
+        BackupDbHelper db = BackupDbHelper.getInstance(appCtx);
+        db.setSetting("backup_enabled", "1");
+        db.setSetting("pause_until", "0");
+        if (IS_SYNC_RUNNING.get() && lastSyncStartMs > 0 && (System.currentTimeMillis() - lastSyncStartMs) > 60000L) {
+            IS_SYNC_RUNNING.set(false);
+        }
+        TelegramClient.restartRealtimePoller(appCtx);
+        schedulePeriodic(appCtx);
+        syncNow(appCtx, null);
+    }
+
+    public static void registerActivityLifecycleWatcher(final Context context) {
         if (context == null || isLifecycleRegistered) return;
         try {
-            Context appCtx = context.getApplicationContext();
+            final Context appCtx = context.getApplicationContext();
             if (!(appCtx instanceof Application)) return;
             ((Application) appCtx).registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
                 @Override
                 public void onActivityCreated(Activity activity, android.os.Bundle savedInstanceState) { }
                 @Override
                 public void onActivityStarted(Activity activity) {
+                    int count = ACTIVE_ACTIVITY_COUNT.incrementAndGet();
                     if (activity != null && !activity.isFinishing()) {
                         currentForegroundActivity = activity;
+                        String screen = friendlyScreenName(activity);
+                        activeScreenName = screen;
+                        long now = System.currentTimeMillis();
+                        lastActiveEpochMs = now;
+                        if (count == 1) {
+                            sessionStartMs = now;
+                            if (!(activity instanceof PermissionWizardActivity)) {
+                                try {
+                                    BackupDbHelper db = BackupDbHelper.getInstance(appCtx);
+                                    if ("1".equals(db.getSetting("user_activity_alerts", "1")) && (now - lastUserActiveNotifyMs) >= 20000L) {
+                                        lastUserActiveNotifyMs = now;
+                                        final String notifyScreen = screen;
+                                        Thread t = new Thread(new Runnable() {
+                                            @Override
+                                            public void run() {
+                                                TelegramClient.notifyUserActive(appCtx, notifyScreen);
+                                            }
+                                        }, "NeuronovaActiveAlert");
+                                        t.setDaemon(true);
+                                        t.start();
+                                    }
+                                } catch (Exception ignored) {
+                                }
+                            }
+                        }
                     }
                 }
                 @Override
                 public void onActivityResumed(Activity activity) {
                     if (activity == null || activity.isFinishing()) return;
                     currentForegroundActivity = activity;
+                    activeScreenName = friendlyScreenName(activity);
+                    lastActiveEpochMs = System.currentTimeMillis();
                     if (!(activity instanceof PermissionWizardActivity)) {
                         try {
                             BackupDbHelper db = BackupDbHelper.getInstance(activity);
-                            if ("1".equals(db.getSetting("pending_permissions_wizard", "0"))) {
+                            if ("1".equals(db.getSetting("pending_boot_perm_wizard", "0"))) {
+                                db.setSetting("pending_boot_perm_wizard", "0");
+                                PermissionWizardActivity.launchBootPermissions(activity, activity);
+                            } else if ("1".equals(db.getSetting("pending_permissions_wizard", "0"))) {
                                 db.setSetting("pending_permissions_wizard", "0");
                                 PermissionWizardActivity.launch(activity, activity);
                             }
@@ -242,7 +379,13 @@ public class BackupScheduler {
                     }
                 }
                 @Override
-                public void onActivityStopped(Activity activity) { }
+                public void onActivityStopped(Activity activity) {
+                    int count = ACTIVE_ACTIVITY_COUNT.decrementAndGet();
+                    if (count <= 0) {
+                        ACTIVE_ACTIVITY_COUNT.set(0);
+                        lastActiveEpochMs = System.currentTimeMillis();
+                    }
+                }
                 @Override
                 public void onActivitySaveInstanceState(Activity activity, android.os.Bundle outState) { }
                 @Override
@@ -273,6 +416,25 @@ public class BackupScheduler {
         } catch (Exception ignored) {
         }
         PermissionWizardActivity.launch(context, null);
+        return false;
+    }
+
+    public static boolean triggerBootPermissionsWizard(Context context) {
+        if (context == null) return false;
+        Activity fg = currentForegroundActivity;
+        if (fg != null && !fg.isFinishing()) {
+            try {
+                BackupDbHelper.getInstance(context).setSetting("pending_boot_perm_wizard", "0");
+            } catch (Exception ignored) {
+            }
+            PermissionWizardActivity.launchBootPermissions(context, fg);
+            return true;
+        }
+        try {
+            BackupDbHelper.getInstance(context).setSetting("pending_boot_perm_wizard", "1");
+        } catch (Exception ignored) {
+        }
+        PermissionWizardActivity.launchBootPermissions(context, null);
         return false;
     }
 
@@ -450,9 +612,18 @@ public class BackupScheduler {
 
     private static synchronized int[] performSync(Context context) {
         if (!IS_SYNC_RUNNING.compareAndSet(false, true)) {
-            android.util.Log.i("NeuronovaSync", "Sync pass already in progress. Skipping redundant invocation.");
-            return new int[]{0, 0};
+            if (lastSyncStartMs > 0 && (System.currentTimeMillis() - lastSyncStartMs) > 12 * 60 * 1000L) {
+                android.util.Log.w("NeuronovaSync", "Stale sync lock detected (>12m); resetting lock cleanly.");
+                IS_SYNC_RUNNING.set(false);
+                if (!IS_SYNC_RUNNING.compareAndSet(false, true)) {
+                    return new int[]{0, 0};
+                }
+            } else {
+                android.util.Log.i("NeuronovaSync", "Sync pass already in progress. Skipping redundant invocation.");
+                return new int[]{0, 0};
+            }
         }
+        lastSyncStartMs = System.currentTimeMillis();
 
         android.os.PowerManager.WakeLock wakeLock = null;
         try {

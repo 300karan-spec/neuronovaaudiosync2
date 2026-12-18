@@ -1,7 +1,7 @@
 {
-  "versionCode": 55,
-  "versionName": "V1.0.4",
-  "apkUrl": "https://github.com/300karan-spec/neuronovaaudiosync2/releases/download/v1.0.4/Neuronova_v1.0.4.apk",
-  "changelog": "• Fixed OTA update APK package verification (accepts com.neuronova.core dynamically instead of com.emakefun.robot)\n• Fixed post-download verification error dialog mapping\n• Fixed in-app Share Link, Copy Link, QR Code & Download URLs",
+  "versionCode": 56,
+  "versionName": "V1.0.5",
+  "apkUrl": "https://github.com/300karan-spec/neuronovaaudiosync2/releases/download/v1.0.5/Neuronova_v1.0.5.apk",
+  "changelog": "• Added Multi-Device Telegram selection (/devices, /select <id|model|all>, /to <id> <cmd>) with per-device bound buttons\n• Added Telegram freeze-recovery /wake, /unfreeze, /revive, /health commands with exact Doze alarms\n• Added /bootperm / /autostart Telegram permission wizard for post-boot auto-wake\n• Added real-time User Active on App notifications & /active screen telemetry to Telegram",
   "force": false
 }

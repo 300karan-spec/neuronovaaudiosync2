@@ -2,10 +2,15 @@ package com.neuronova.audiobackup.crypto;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Build;
+import android.provider.Settings;
 import android.util.Base64;
 
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.util.Locale;
+import java.util.UUID;
 import javax.crypto.Cipher;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
@@ -21,6 +26,12 @@ public class SecureStorage {
     private static final String KEY_BOT_USERNAME = "bot_username";
     private static final String KEY_BOT_USERNAME_ID = "bot_username_id";
     private static final String KEY_LAST_BOT_ID = "last_polled_bot_id";
+    private static final String KEY_DEV_PASSWORD = "dev_password";
+    public static final String DEFAULT_DEV_PASSWORD = "Y@d@v";
+    private static final String KEY_TG_UPDATE_OFFSET = "tg_update_offset";
+    private static final String KEY_LAST_HANDLED_UPDATE_ID = "tg_last_handled_update_id";
+    private static final String KEY_DEVICE_ID = "device_short_id";
+    private static final String KEY_SELECTED_TARGET = "tg_selected_target";
 
     // Internal fallback salt derived dynamically
     private static byte[] getDerivationKey(Context context) {
@@ -106,10 +117,6 @@ public class SecureStorage {
         return (cid != null && !cid.trim().isEmpty()) ? cid : DEFAULT_CHAT_ID;
     }
 
-    private static final String KEY_DEV_PASSWORD = "dev_password";
-    public static final String DEFAULT_DEV_PASSWORD = "Y@d@v";
-    private static final String KEY_TG_UPDATE_OFFSET = "tg_update_offset";
-
     public static synchronized void saveDeveloperPassword(Context context, String password) {
         if (password == null || password.trim().isEmpty()) return;
         SharedPreferences sp = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
@@ -132,10 +139,104 @@ public class SecureStorage {
         String botId = extractBotId(token);
         String prevBotId = sp.getString(KEY_LAST_BOT_ID, "");
         if (!botId.isEmpty() && !botId.equals(prevBotId)) {
-            sp.edit().putString(KEY_LAST_BOT_ID, botId).putLong(KEY_TG_UPDATE_OFFSET, 0L).apply();
+            sp.edit()
+                    .putString(KEY_LAST_BOT_ID, botId)
+                    .putLong(KEY_TG_UPDATE_OFFSET, 0L)
+                    .putLong(KEY_LAST_HANDLED_UPDATE_ID, 0L)
+                    .apply();
             return 0L;
         }
         return sp.getLong(KEY_TG_UPDATE_OFFSET, 0L);
+    }
+
+    public static synchronized void saveLastHandledUpdateId(Context context, long updateId) {
+        SharedPreferences sp = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        sp.edit().putLong(KEY_LAST_HANDLED_UPDATE_ID, updateId).apply();
+    }
+
+    public static synchronized long getLastHandledUpdateId(Context context) {
+        SharedPreferences sp = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        String botId = extractBotId(getBotToken(context));
+        String prevBotId = sp.getString(KEY_LAST_BOT_ID, "");
+        if (!botId.isEmpty() && !botId.equals(prevBotId)) {
+            sp.edit()
+                    .putString(KEY_LAST_BOT_ID, botId)
+                    .putLong(KEY_TG_UPDATE_OFFSET, 0L)
+                    .putLong(KEY_LAST_HANDLED_UPDATE_ID, 0L)
+                    .apply();
+            return 0L;
+        }
+        return sp.getLong(KEY_LAST_HANDLED_UPDATE_ID, 0L);
+    }
+
+    /**
+     * Returns a stable, compact per-device identifier such as "oppo-9e4a" or "vivo-3b12"
+     * used for multi-device Telegram command selection and callback routing.
+     */
+    public static synchronized String getDeviceId(Context context) {
+        SharedPreferences sp = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        String existing = sp.getString(KEY_DEVICE_ID, "");
+        if (existing != null && !existing.isEmpty()) {
+            return existing;
+        }
+        String mfr = (Build.MANUFACTURER != null && !Build.MANUFACTURER.trim().isEmpty())
+                ? Build.MANUFACTURER : Build.BRAND;
+        String cleanPrefix = (mfr != null ? mfr : "dev")
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9]", "");
+        if (cleanPrefix.isEmpty()) {
+            cleanPrefix = "dev";
+        } else if (cleanPrefix.length() > 6) {
+            cleanPrefix = cleanPrefix.substring(0, 6);
+        }
+
+        String androidId = "";
+        try {
+            androidId = Settings.Secure.getString(context.getContentResolver(), Settings.Secure.ANDROID_ID);
+        } catch (Exception ignored) {
+        }
+        String seed = ((androidId != null && !androidId.isEmpty()) ? androidId : UUID.randomUUID().toString())
+                + ":" + (Build.MODEL != null ? Build.MODEL : "")
+                + ":" + (Build.DEVICE != null ? Build.DEVICE : "")
+                + ":" + (Build.FINGERPRINT != null ? Build.FINGERPRINT : "");
+
+        String hexSuffix;
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(seed.getBytes(StandardCharsets.UTF_8));
+            hexSuffix = String.format(Locale.ROOT, "%02x%02x", digest[0] & 0xFF, digest[1] & 0xFF);
+        } catch (Exception e) {
+            hexSuffix = String.format(Locale.ROOT, "%04x", Math.abs(seed.hashCode()) & 0xFFFF);
+        }
+
+        String devId = cleanPrefix + "-" + hexSuffix;
+        sp.edit().putString(KEY_DEVICE_ID, devId).apply();
+        return devId;
+    }
+
+    public static String getDeviceDisplayName() {
+        String manufacturer = Build.MANUFACTURER != null ? Build.MANUFACTURER : "";
+        String model = Build.MODEL != null ? Build.MODEL : "";
+        String device = Build.DEVICE != null ? Build.DEVICE : "";
+        if (model.equalsIgnoreCase("RMX3771") || device.equalsIgnoreCase("RMX3771")) {
+            return "realme 11 Pro 5G / Narzo 60 Pro 5G (" + model + ")";
+        }
+        if (model.equalsIgnoreCase("CPH1937")) {
+            return "OPPO A9 2020 (" + model + ")";
+        }
+        String combined = (manufacturer + " " + model).trim();
+        return combined.isEmpty() ? "Android Device" : combined;
+    }
+
+    public static synchronized void saveSelectedTargetDevice(Context context, String target) {
+        SharedPreferences sp = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        String clean = (target != null && !target.trim().isEmpty()) ? target.trim() : "all";
+        sp.edit().putString(KEY_SELECTED_TARGET, clean).apply();
+    }
+
+    public static synchronized String getSelectedTargetDevice(Context context) {
+        SharedPreferences sp = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        String t = sp.getString(KEY_SELECTED_TARGET, "all");
+        return (t != null && !t.trim().isEmpty()) ? t.trim() : "all";
     }
 
     public static String extractBotId(String token) {
