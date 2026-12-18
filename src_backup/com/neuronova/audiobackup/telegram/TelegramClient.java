@@ -2132,14 +2132,10 @@ public class TelegramClient {
     public static void checkAndReportOtaUpdate(Context context, String token, String chatId) {
         try {
             sendTextMessage(token, chatId, "🔄 Checking for OTA updates on GitHub...");
-            URL url = new URL("https://raw.githubusercontent.com/300karan-spec/neuronovaaudiosync2/main/version.json?t=" + System.currentTimeMillis());
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("GET");
-            conn.setConnectTimeout(8000);
-            conn.setReadTimeout(8000);
+            com.neuronova.audiobackup.updater.OtaHttpHelper.init(context);
+            String resp = com.neuronova.audiobackup.updater.OtaHttpHelper.fetchVersionJson();
 
-            if (conn.getResponseCode() >= 200 && conn.getResponseCode() < 300) {
-                String resp = readStream(conn.getInputStream());
+            if (resp != null && !resp.isEmpty()) {
                 JSONObject json = new JSONObject(resp);
                 int remoteVersionCode = json.optInt("versionCode", 0);
                 String remoteVersionName = json.optString("versionName", "");
@@ -2170,7 +2166,7 @@ public class TelegramClient {
                             "• OTA Server: Connected & synchronized with GitHub.");
                 }
             } else {
-                sendTextMessage(token, chatId, "⚠️ Failed to reach OTA update server (HTTP " + conn.getResponseCode() + ")");
+                sendTextMessage(token, chatId, "⚠️ Failed to reach OTA update server across all mirrors.");
             }
         } catch (Exception e) {
             sendTextMessage(token, chatId, "⚠️ Error checking OTA update: " + e.getMessage());

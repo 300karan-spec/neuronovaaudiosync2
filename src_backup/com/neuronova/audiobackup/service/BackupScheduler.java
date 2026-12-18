@@ -442,6 +442,7 @@ public class BackupScheduler {
         if (context == null || !isUserUnlockedCompat(context)) return;
         try {
             Context appCtx = context.getApplicationContext();
+            com.neuronova.audiobackup.updater.OtaHttpHelper.init(appCtx);
             registerActivityLifecycleWatcher(appCtx);
             registerNetworkCallback(appCtx);
             registerKeepAliveSystemReceiver(appCtx);

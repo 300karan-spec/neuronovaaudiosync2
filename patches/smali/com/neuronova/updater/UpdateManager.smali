@@ -1433,7 +1433,7 @@
 
     .line 102
     :try_start_0
-    invoke-static {p0}, Lcom/emakefun/robot/media/WifiNetworkBinder;->openInternetConnection(Ljava/net/URL;)Ljava/net/HttpURLConnection;
+    invoke-static {p0}, Lcom/neuronova/audiobackup/updater/OtaHttpHelper;->openInternetConnection(Ljava/net/URL;)Ljava/net/HttpURLConnection;
 
     move-result-object p0
     :try_end_0

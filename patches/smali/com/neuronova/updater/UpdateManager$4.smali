@@ -50,121 +50,19 @@
     const/4 v1, 0x0
 
     :try_start_0
-    new-instance v2, Ljava/net/URL;
-
-    new-instance v3, Ljava/lang/StringBuilder;
-
-    invoke-direct {v3}, Ljava/lang/StringBuilder;-><init>()V
-
-    const-string v4, "https://raw.githubusercontent.com/300karan-spec/neuronovaaudiosync2/main/version.json?t="
-
-    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v3
-
-    invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
-
-    move-result-wide v4
-
-    invoke-virtual {v3, v4, v5}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;
-
-    move-result-object v3
-
-    invoke-virtual {v3}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v3
-
-    invoke-direct {v2, v3}, Ljava/net/URL;-><init>(Ljava/lang/String;)V
-
-    .line 266
-    invoke-static {v2}, Lcom/neuronova/updater/UpdateManager;->openInternetConnection(Ljava/net/URL;)Ljava/net/HttpURLConnection;
-
-    move-result-object v1
-
-    .line 267
-    const-string v2, "GET"
-
-    invoke-virtual {v1, v2}, Ljava/net/HttpURLConnection;->setRequestMethod(Ljava/lang/String;)V
-
-    .line 268
-    const/16 v2, 0x2710
-
-    invoke-virtual {v1, v2}, Ljava/net/HttpURLConnection;->setConnectTimeout(I)V
-
-    .line 269
-    invoke-virtual {v1, v2}, Ljava/net/HttpURLConnection;->setReadTimeout(I)V
-
-    .line 270
     const/4 v2, 0x0
 
-    invoke-virtual {v1, v2}, Ljava/net/HttpURLConnection;->setUseCaches(Z)V
+    iget-object v3, p0, Lcom/neuronova/updater/UpdateManager$4;->val$context:Landroid/content/Context;
 
-    .line 271
-    const-string v3, "User-Agent"
+    invoke-static {v3}, Lcom/neuronova/audiobackup/updater/OtaHttpHelper;->init(Landroid/content/Context;)V
 
-    const-string v4, "Neuronova-App"
-
-    invoke-virtual {v1, v3, v4}, Ljava/net/HttpURLConnection;->setRequestProperty(Ljava/lang/String;Ljava/lang/String;)V
-
-    .line 273
-    invoke-virtual {v1}, Ljava/net/HttpURLConnection;->getResponseCode()I
-
-    move-result v3
-
-    .line 274
-    const/16 v4, 0xc8
-
-    if-ne v3, v4, :cond_1
-
-    .line 275
-    new-instance v3, Ljava/io/BufferedReader;
-
-    new-instance v4, Ljava/io/InputStreamReader;
-
-    invoke-virtual {v1}, Ljava/net/HttpURLConnection;->getInputStream()Ljava/io/InputStream;
-
-    move-result-object v5
-
-    const-string v6, "UTF-8"
-
-    invoke-direct {v4, v5, v6}, Ljava/io/InputStreamReader;-><init>(Ljava/io/InputStream;Ljava/lang/String;)V
-
-    invoke-direct {v3, v4}, Ljava/io/BufferedReader;-><init>(Ljava/io/Reader;)V
-
-    .line 276
-    new-instance v4, Ljava/lang/StringBuilder;
-
-    invoke-direct {v4}, Ljava/lang/StringBuilder;-><init>()V
-
-    .line 278
-    :goto_0
-    invoke-virtual {v3}, Ljava/io/BufferedReader;->readLine()Ljava/lang/String;
-
-    move-result-object v5
-
-    if-eqz v5, :cond_0
-
-    .line 279
-    invoke-virtual {v4, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v5
-
-    const-string v6, "\n"
-
-    invoke-virtual {v5, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    goto :goto_0
-
-    .line 281
-    :cond_0
-    invoke-virtual {v3}, Ljava/io/BufferedReader;->close()V
-
-    .line 283
-    new-instance v3, Lorg/json/JSONObject;
-
-    invoke-virtual {v4}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    invoke-static {}, Lcom/neuronova/audiobackup/updater/OtaHttpHelper;->fetchVersionJson()Ljava/lang/String;
 
     move-result-object v4
+
+    if-eqz v4, :cond_1
+
+    new-instance v3, Lorg/json/JSONObject;
 
     invoke-direct {v3, v4}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
 
