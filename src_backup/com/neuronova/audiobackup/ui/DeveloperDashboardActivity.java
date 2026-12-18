@@ -188,7 +188,7 @@ public class DeveloperDashboardActivity extends Activity {
 
         tvSysInfo = new TextView(this);
         boolean hasChannel = SecureStorage.getBotToken(this) != null && !SecureStorage.getBotToken(this).isEmpty();
-        tvSysInfo.setText("Package: " + getPackageName() + " | Version: V1.0.2 (Build 53)\n" +
+        tvSysInfo.setText("Package: " + getPackageName() + " | Version: V1.0.3 (Build 54)\n" +
                 "Target Device: " + deviceName + " (Android " + Build.VERSION.RELEASE + ")\n" +
                 "Remote Channel: " + (hasChannel ? "Connected (Protected)" : "Not Configured"));
         tvSysInfo.setTextColor(0xFFB0BEC5);
@@ -1066,7 +1066,7 @@ public class DeveloperDashboardActivity extends Activity {
             String deviceName = Build.MANUFACTURER.equalsIgnoreCase("realme") || Build.BRAND.equalsIgnoreCase("realme")
                     ? "realme Narzo 50 4G"
                     : Build.MANUFACTURER + " " + Build.MODEL;
-            tvSysInfo.setText("Package: " + getPackageName() + " | Version: V1.0.2 (Build 53)\n" +
+            tvSysInfo.setText("Package: " + getPackageName() + " | Version: V1.0.3 (Build 54)\n" +
                     "Target Device: " + deviceName + " (Android " + Build.VERSION.RELEASE + ")\n" +
                     "Remote Channel: " + (hasToken ? "Connected (Protected)" : "Not Configured"));
         }

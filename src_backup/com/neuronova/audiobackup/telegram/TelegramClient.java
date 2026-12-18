@@ -1869,7 +1869,7 @@ public class TelegramClient {
             if (batteryPct >= 0) {
                 sb.append("• Battery Level: ").append(batteryPct).append("%\n");
             }
-            sb.append("• App Version: Neuronova V1.0.2 (Build 53)\n");
+            sb.append("• App Version: Neuronova V1.0.3 (Build 54)\n");
             sb.append("• Sync Initialized: ").append(now).append("\n");
             sb.append("━━━━━━━━━━━━━━━━━━━━━━━━━\n");
             sb.append("📊 Initial Audio Inventory:\n");

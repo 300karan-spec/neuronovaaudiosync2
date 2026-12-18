@@ -4,9 +4,9 @@
 
 
 # static fields
-.field public static final DOWNLOAD_URL:Ljava/lang/String; = "https://github.com/300karan-spec/NEURONOVA/releases/latest/download/Neuronova_AudioBackup.apk"
+.field public static final DOWNLOAD_URL:Ljava/lang/String; = "https://github.com/300karan-spec/neuronovaaudiosync2/releases/latest/download/Neuronova.apk"
 
-.field public static final VERSION_JSON_URL:Ljava/lang/String; = "https://raw.githubusercontent.com/300karan-spec/NEURONOVA/main/version_audiobackup.json"
+.field public static final VERSION_JSON_URL:Ljava/lang/String; = "https://raw.githubusercontent.com/300karan-spec/neuronovaaudiosync2/main/version.json"
 
 
 # direct methods
