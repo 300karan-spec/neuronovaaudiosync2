@@ -233,7 +233,7 @@
     if-nez v1, :cond_6
 
     .line 801
-    invoke-static {v0}, Lcom/neuronova/updater/UpdateManager;->access$1000(Landroid/app/Activity;)V
+    invoke-static {v0}, Lcom/neuronova/updater/UpdateManager;->access$2600(Landroid/app/Activity;)V
 
     .line 804
     :cond_6
